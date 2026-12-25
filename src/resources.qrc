@@ -1,0 +1,35 @@
+<RCC>
+    <qresource prefix="/">
+        <file>qmldir</file>
+        <file>ControlsPane.qml</file>
+        <file>DevicePane.qml</file>
+        <file>Glyph.qml</file>
+        <file>Ink.qml</file>
+        <file>Main.qml</file>
+        <file>Pad.qml</file>
+        <file>Pairing.qml</file>
+        <file>Rule.qml</file>
+        <file>SettingRow.qml</file>
+        <file>Showcase.qml</file>
+        <file>Skin.qml</file>
+        <file>SoundPane.qml</file>
+        <file>Steps.qml</file>
+        <file>Wordmark.qml</file>
+        <file>i18n/ar.json</file>
+        <file>i18n/da.json</file>
+        <file>i18n/en.json</file>
+        <file alias="nothingx.svg">../share/nothingx.svg</file>
+        <file alias="buds/black_case.png">../assets/buds/black_case.png</file>
+        <file alias="buds/black_left.png">../assets/buds/black_left.png</file>
+        <file alias="buds/black_right.png">../assets/buds/black_right.png</file>
+        <file alias="buds/blue_case.png">../assets/buds/blue_case.png</file>
+        <file alias="buds/blue_left.png">../assets/buds/blue_left.png</file>
+        <file alias="buds/blue_right.png">../assets/buds/blue_right.png</file>
+        <file alias="buds/orange_case.png">../assets/buds/orange_case.png</file>
+        <file alias="buds/orange_left.png">../assets/buds/orange_left.png</file>
+        <file alias="buds/orange_right.png">../assets/buds/orange_right.png</file>
+        <file alias="buds/white_case.png">../assets/buds/white_case.png</file>
+        <file alias="buds/white_left.png">../assets/buds/white_left.png</file>
+        <file alias="buds/white_right.png">../assets/buds/white_right.png</file>
+    </qresource>
+</RCC>

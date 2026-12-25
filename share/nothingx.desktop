@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Nothing X
+Name[da]=Nothing X
+Name[ar]=Nothing X
+Comment=Control CMF Buds Pro 2
+Comment[da]=Styr CMF Buds Pro 2
+Comment[ar]=التحكم في CMF Buds Pro 2
+Exec=nothingx
+Icon=nothingx
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=CMF;Buds;Nothing;Bluetooth;Earbuds;ANC;EQ;
+StartupWMClass=nothingx
