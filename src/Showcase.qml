@@ -11,9 +11,15 @@ Rectangle {
     property bool manualCase: false
     readonly property bool showCase: selectedSide === 4 || (selectedSide === 0 && manualCase)
     readonly property int margin: compact ? 20 : Math.max(20, Math.min(44, width * 0.092))
-    readonly property var variants: ["orange", "black", "white", "blue"]
-    readonly property var names: [qsTr("Orange"), qsTr("Dark grey"), qsTr("Light grey"), qsTr("Blue")]
-    readonly property string base: "qrc:/buds/" + variants[paint.finish] + "_"
+    // Swatch positions are saved locally. Append new finishes to keep existing selections.
+    readonly property var finishes: [
+        { name: qsTr("Orange"), color: "#ff612b", base: "qrc:/buds/orange_" },
+        { name: qsTr("Dark grey"), color: "#46474b", base: "qrc:/buds/black_" },
+        { name: qsTr("Light grey"), color: "#dedfe2", base: "qrc:/buds/white_" },
+        { name: qsTr("Blue"), color: "#455978", base: "qrc:/buds/blue_" },
+        { name: qsTr("Green"), color: "#289773", base: "image://green/" }
+    ]
+    readonly property var finish: finishes[paint.finish] ?? finishes[0]
     color: Skin.stage
     clip: true
 
@@ -40,6 +46,8 @@ Rectangle {
                 strong: true
             }
             Pad {
+                objectName: "toggleCase"
+                focusPolicy: Qt.TabFocus
                 visible: !stage.selectedSide
                 compact: true
                 implicitWidth: 35
@@ -52,16 +60,17 @@ Rectangle {
         RowLayout {
             spacing: 5
             Repeater {
-                model: ["#ff612b", "#46474b", "#dedfe2", "#455978"]
+                model: stage.finishes
                 delegate: AbstractButton {
                     id: swatch
                     required property int index
-                    required property string modelData
+                    required property var modelData
                     objectName: "color" + index
+                    focusPolicy: Qt.TabFocus
                     implicitWidth: 24
                     implicitHeight: 24
-                    Accessible.name: stage.names[index]
-                    ToolTip.text: stage.names[index]
+                    Accessible.name: modelData.name
+                    ToolTip.text: modelData.name
                     ToolTip.delay: 450
                     ToolTip.visible: hovered
                     hoverEnabled: true
@@ -77,19 +86,20 @@ Rectangle {
                             width: swatch.hovered ? 19 : 16
                             height: width
                             radius: width / 2
-                            color: swatch.modelData
+                            color: swatch.modelData.color
                             border.color: Qt.alpha(Skin.text, 0.17)
                         }
                     }
                 }
             }
             Ink {
+                objectName: "finishName"
                 Layout.leftMargin: 8
                 Layout.fillWidth: true
                 mono: true
                 size: 12
                 color: Skin.faint
-                text: stage.names[paint.finish].toUpperCase()
+                text: stage.finish.name.toUpperCase()
                 font.letterSpacing: 1.25
             }
         }
@@ -103,6 +113,7 @@ Rectangle {
             LayoutMirroring.childrenInherit: true
             readonly property real scaleUnit: Math.min(width / 340, height / 310, 1.8)
             Canvas {
+                objectName: "backdrop"
                 width: stage.width
                 height: parent.height
                 anchors.centerIn: parent
@@ -118,14 +129,26 @@ Rectangle {
                     ctx.fillStyle = light
                     ctx.fillRect(0,0,width,height)
                     ctx.fillStyle = ink
+                    ctx.globalAlpha = 0.17
                     for (let y = Math.floor(dy)%14; y < height; y += 14) {
-                        ctx.globalAlpha = 0.17 * Math.min(1, Math.min(y,height-y)/64)
                         for (let x = Math.floor(dx)%14; x < width; x += 14) {
                             ctx.beginPath()
                             ctx.arc(x,y,0.83,0,2*Math.PI)
                             ctx.fill()
                         }
                     }
+                    // Fade the glow and dots together before the canvas ends.
+                    // The product and battery labels are outside this mask.
+                    const edge = Math.min(0.24, 84 / height)
+                    const fade = ctx.createLinearGradient(0, 0, 0, height)
+                    fade.addColorStop(0, "transparent")
+                    fade.addColorStop(edge, "white")
+                    fade.addColorStop(1 - edge, "white")
+                    fade.addColorStop(1, "transparent")
+                    ctx.globalAlpha = 1
+                    ctx.globalCompositeOperation = "destination-in"
+                    ctx.fillStyle = fade
+                    ctx.fillRect(0, 0, width, height)
                 }
             }
             Repeater {
@@ -143,9 +166,10 @@ Rectangle {
                 model: 2
                 delegate: Image {
                     required property int index
+                    objectName: "earbud" + index
                     width: 250 * visual.scaleUnit
                     height: width
-                    source: stage.base + (index ? "right.png" : "left.png")
+                    source: stage.finish.base + (index ? "right.png" : "left.png")
                     anchors.centerIn: parent
                     anchors.horizontalCenterOffset: (index ? 80 : -80) * visual.scaleUnit
                     anchors.verticalCenterOffset: (index ? 34 : -34) * visual.scaleUnit
@@ -158,11 +182,12 @@ Rectangle {
                 }
             }
             Image {
+                objectName: "caseArtwork"
                 anchors.centerIn: parent
                 width: 340 * visual.scaleUnit
                 height: width
                 rotation: -12
-                source: stage.base + "case.png"
+                source: stage.finish.base + "case.png"
                 mipmap: true
                 opacity: stage.showCase ? 1 : 0
                 scale: stage.showCase ? 1 : 0.89

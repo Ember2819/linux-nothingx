@@ -14,6 +14,7 @@
 #include <QtTest>
 
 #include "backend.h"
+#include "greenfinish.h"
 #include "theme.h"
 #include "translator.h"
 
@@ -369,6 +370,7 @@ private slots:
         Backend backend;
 
         QQmlApplicationEngine engine;
+        engine.addImageProvider("green", new GreenFinish);
         QStringList warnings;
         connect(&engine, &QQmlEngine::warnings, this, [&](const QList<QQmlError> &errors) {
             for (const auto &error : errors)
@@ -408,6 +410,42 @@ private slots:
         auto *battery = item(window->contentItem(), "battery0");
         QVERIFY(battery);
         QCOMPARE(battery->property("text").toString(), "95%");
+
+        click("color4");
+        auto *finish = item(window->contentItem(), "finishName");
+        QVERIFY(finish);
+        QCOMPARE(finish->property("text").toString(), "GREEN");
+        const auto isGreen = [window](QQuickItem *part) {
+            const QImage frame = window->grabWindow();
+            const auto center = part->mapToScene(part->boundingRect().center());
+            const auto color = frame.pixelColor((center * frame.devicePixelRatio()).toPoint());
+            return color.green() > color.red() + 35 && color.green() > color.blue();
+        };
+        for (const auto &name : {"earbud0", "earbud1", "caseArtwork"}) {
+            auto *part = item(window->contentItem(), name);
+            QVERIFY(part);
+            if (part->objectName() == "caseArtwork")
+                click("toggleCase");
+            QTRY_COMPARE(part->property("opacity").toReal(), 1.0);
+            QTRY_VERIFY(isGreen(part));
+            if (part->objectName() == "earbud1")
+                capture("green");
+        }
+        capture("greenCase");
+        click("toggleCase");
+        click("color0");
+        QCOMPARE(finish->property("text").toString(), "ORANGE");
+
+        auto *backdrop = item(window->contentItem(), "backdrop");
+        QVERIFY(backdrop);
+        const QImage frame = window->grabWindow();
+        const auto boundary = backdrop->mapToScene(QPointF(backdrop->width() / 2, backdrop->height()));
+        const auto atEdge = [&](int offset) {
+            return frame.pixelColor(((boundary + QPointF(0, offset)) * frame.devicePixelRatio()).toPoint());
+        };
+        for (int delta : {-2, -1, 0})
+            QVERIFY(qAbs(atEdge(delta).lightness() - atEdge(2).lightness()) <= 1);
+
         QTest::keyClick(window, Qt::Key_Space);
         QCOMPARE(backend.values()["noise"].toInt(), 7);
         QTest::keyClick(window, Qt::Key_Space);

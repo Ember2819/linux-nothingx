@@ -10,7 +10,7 @@ An unofficial native Qt Quick desktop controller for **CMF Buds Pro 2 (B172)**. 
 2. For first use, put both earbuds in the open charging case and hold its setup button for two seconds, as shown in the [Buds Pro 2 manual](https://manuals.plus/m/737d42fcad2aec3f1d4cbdd9735bdf72761bbc17725ccddd0a94e7eed32869c8.pdf).
 3. Choose **Search for buds**, check the address, and choose **Pair and connect**. For a known pair, choose **Connect**.
 
-Choose **Preview controls** on the pairing screen or run `nothingx --demo` for a silent, interactive preview. Its readings are examples. Exiting discards all simulated device changes. The four artwork swatches only change the app’s illustration and that choice is saved locally.
+Choose **Preview controls** on the pairing screen or run `nothingx --demo` for a silent, interactive preview. Its readings are examples. Exiting discards all simulated device changes. The five artwork swatches only change the app’s illustration and that choice is saved locally.
 
 ## Controls
 
