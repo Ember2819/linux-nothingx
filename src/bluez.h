@@ -1,5 +1,7 @@
 #pragma once
 
+#include "controlprofile.h"
+
 #include <QDBusConnection>
 #include <QDBusObjectPath>
 #include <QTimer>
@@ -20,6 +22,10 @@ class Bluez : public QObject {
     void rescan();
     static bool matches(const QVariantMap &device);
 
+    QString connectionId() const { return owner + device; }
+    void openControls() { controls.open(owner, device); }
+    ControlProfile controls;
+    bool servicesResolved = false;
     QString state = "checking";
     QString address, error;
 
@@ -38,6 +44,6 @@ class Bluez : public QObject {
                 const QVariantList &arguments = {});
     QDBusConnection bus = QDBusConnection::systemBus();
     QTimer debounce, scan;
-    QString adapter, device, scanningOn, operation;
+    QString adapter, device, scanningOn, operation, owner;
     bool querying = false, again = false;
 };

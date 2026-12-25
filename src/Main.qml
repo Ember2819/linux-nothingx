@@ -81,12 +81,14 @@ ApplicationWindow {
                 implicitHeight: 8
                 implicitWidth: 8
                 radius: 4
-                color: backend.preview ? Skin.accent : win.online ? theme.colors.green : Skin.faint
+                color: backend.preview ? Skin.accent : backend.bluetoothConnected ? theme.colors.green : Skin.faint
             }
             Ink {
-                Layout.maximumWidth: win.width * 0.36
+                objectName: "connectionStatus"
+                Layout.maximumWidth: win.width * (win.width < 510 ? 0.46 : 0.36)
                 text: backend.preview ? qsTr("Preview mode") : backend.busy ? qsTr("Saving…") :
-                      win.online ? qsTr("Connected") : qsTr("Disconnected")
+                      win.online ? qsTr("Connected") : backend.bluetoothConnected ? qsTr("Bluetooth connected") :
+                      qsTr("Disconnected")
                 size: 14
                 color: backend.preview ? Skin.accent : Skin.faint
             }

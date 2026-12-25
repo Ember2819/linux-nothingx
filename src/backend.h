@@ -12,6 +12,7 @@ class Backend : public QObject {
     Q_PROPERTY(QVariantMap values READ values NOTIFY changed)
     Q_PROPERTY(QVariantList actions READ actions CONSTANT)
     Q_PROPERTY(bool preview READ preview NOTIFY changed)
+    Q_PROPERTY(bool bluetoothConnected READ bluetoothConnected NOTIFY changed)
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
     Q_PROPERTY(bool fitting READ fitting NOTIFY changed)
     Q_PROPERTY(int ringing READ ringing NOTIFY changed)
@@ -28,6 +29,7 @@ class Backend : public QObject {
     QVariantMap values() const { return data; }
     QVariantList actions() const { return Buds::actions(); }
     bool preview() const { return phase == "preview"; }
+    bool bluetoothConnected() const { return !preview() && bluez && bluez->state == "online"; }
     bool busy() const { return pending.has_value(); }
     bool fitting() const { return fitTimer.isActive(); }
     int ringing() const { return ringSide; }
@@ -46,6 +48,7 @@ class Backend : public QObject {
 
   private:
     void sync();
+    void openControls();
     void reset();
     void linkFailed(const QString &reason);
     void queryAll();
@@ -68,6 +71,7 @@ class Backend : public QObject {
         int direction;
     };
     bool startOnExit = false;
+    bool servicesReady = false;
     Bluez *bluez = nullptr;
     Rfcomm channel;
     Buds::Decoder decoder;

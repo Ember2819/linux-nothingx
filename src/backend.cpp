@@ -27,7 +27,7 @@ Backend::Backend(QObject *parent) : QObject(parent) {
     for (auto *timer : {&timeout, &retry, &ringTimer, &fitTimer, &sampleFit})
         timer->setSingleShot(true);
     connect(&timeout, &QTimer::timeout, this, [this] { complete({}); });
-    connect(&retry, &QTimer::timeout, this, [this] { channel.open(connectedTo); });
+    connect(&retry, &QTimer::timeout, this, &Backend::openControls);
     connect(&ringTimer, &QTimer::timeout, this, [this] { ring(0); });
     connect(&fitTimer, &QTimer::timeout, this, [this] {
         message = tr("No fit result. Check both earbuds and try again.");
@@ -58,6 +58,8 @@ void Backend::start(bool demo) {
     phase = "checking";
     bluez = new Bluez(this);
     connect(bluez, &Bluez::changed, this, &Backend::sync);
+    connect(&bluez->controls, &ControlProfile::opened, &channel, &Rfcomm::adopt);
+    connect(&bluez->controls, &ControlProfile::failed, this, &Backend::linkFailed);
     bluez->start();
     emit changed();
 }
@@ -71,6 +73,8 @@ void Backend::attach(int fd) {
 void Backend::reset() {
     stopRing();
     channel.close();
+    if (bluez)
+        bluez->controls.close();
     for (auto *timer : {&timeout, &retry, &fitTimer, &sampleFit})
         timer->stop();
     pending.reset();
@@ -86,19 +90,40 @@ void Backend::reset() {
 void Backend::sync() {
     if (preview())
         return;
-    if (bluez->state == "online" && connectedTo == bluez->address)
+    // Service discovery can finish after the initial retry window. Resume
+    // a waiting or failed attempt, but never tear down a working socket.
+    const bool resolved = !servicesReady && bluez->servicesResolved;
+    servicesReady = bluez->servicesResolved;
+    const bool resume = resolved && (retry.isActive() || phase == "failed");
+    if (bluetoothConnected() && connectedTo == bluez->connectionId() && !resume)
         return;
     reset();
     connectedTo.clear();
     phase = bluez->state;
     message = bluez->error;
     if (phase == "online") {
-        connectedTo = bluez->address;
+        connectedTo = bluez->connectionId();
         phase = "linking";
         retries = 0;
-        channel.open(connectedTo);
+        // Device1.Connected often precedes service discovery. Some adapters
+        // never set ServicesResolved, so bound the wait and still try.
+        if (!servicesReady)
+            retry.start(4000);
+        else
+            openControls();
     }
     emit changed();
+}
+
+void Backend::openControls() {
+    if (!bluetoothConnected() || phase != "linking")
+        return;
+    // Use the middle attempt for the direct B172 fallback. The last attempt
+    // resolves the service again in case BlueZ was still setting it up.
+    if (retries == 1)
+        channel.open(bluez->address);
+    else
+        bluez->openControls();
 }
 
 void Backend::linkFailed(const QString &reason) {

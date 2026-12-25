@@ -35,9 +35,11 @@ add_executable(protocol_tests tests/protocol_tests.cpp)
 target_link_libraries(protocol_tests PRIVATE nothingx_core Qt6::Test)
 add_test(NAME protocol_tests COMMAND protocol_tests)
 
-add_executable(bluez_tests tests/bluez_tests.cpp)
+add_executable(bluez_tests tests/bluez_tests.cpp src/resources.qrc)
 target_link_libraries(bluez_tests PRIVATE nothingx_core Qt6::Test)
+target_link_options(bluez_tests PRIVATE -Wl,--wrap=socket -Wl,--wrap=connect)
 add_test(NAME bluez_tests COMMAND dbus-run-session -- $<TARGET_FILE:bluez_tests>)
+set_tests_properties(bluez_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=generic;QT_NO_XDG_DESKTOP_PORTAL=1")
 
 # `cmake --install build --prefix ~/.local` puts the app in the launcher
 # before it is packaged; a package installs the same files under /usr.

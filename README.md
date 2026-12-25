@@ -6,7 +6,7 @@ An unofficial native Qt Quick desktop controller for **CMF Buds Pro 2 (B172)**. 
 
 ## Connect
 
-1. Press **Super + Space**, type **Nothing X**, and open it. If your buds are already connected in Omarchy, the app reads them automatically.
+1. Press **Super + Space**, type **Nothing X**, and open it. If your buds are already connected in Omarchy, the app requests their settings automatically.
 2. For first use, put both earbuds in the open charging case and hold its setup button for two seconds, as shown in the [Buds Pro 2 manual](https://manuals.plus/m/737d42fcad2aec3f1d4cbdd9735bdf72761bbc17725ccddd0a94e7eed32869c8.pdf).
 3. Choose **Search for buds**, check the address, and choose **Pair and connect**. For a known pair, choose **Connect**.
 
@@ -38,7 +38,9 @@ Choose **Preview controls** on the pairing screen or run `nothingx --demo` for a
 
 ## Compatibility and testing
 
-The app recognizes the CMF Buds Pro 2 Bluetooth name or local alias and uses RFCOMM channel 15. If the buds were renamed, restore the CMF name or give them the local alias `CMF Buds Pro 2`. If audio works but the controls do not respond, close other earbud controllers, open the case and refresh. Unavailable settings remain disabled. Settings are read back after writes. Firmware installation still requires the official mobile app.
+**Bluetooth connected** means Omarchy sees the buds connected. The app opens a separate connection for settings and battery readings. If you see **Controls unavailable**, close other earbud controllers, including Nothing X on your phone, and select **Retry controls** or press **R**. This leaves the Bluetooth pairing and audio connection alone.
+
+The app recognizes the CMF Buds Pro 2 Bluetooth name or local alias. If the buds were renamed, restore the CMF name or give them the local alias `CMF Buds Pro 2`. It requests the Nothing control service through the [BlueZ Profile API](https://bluez.readthedocs.io/en/latest/profile-api/) and falls back to RFCOMM channel 15 on the B172. Unavailable settings remain disabled. Settings are read back after writes. Firmware installation still requires the official mobile app.
 
 Testing used simulated devices and published B172 packet captures. This build has **not** been verified with physical earbuds. See [Nada’s B172 observations](https://github.com/arslanovngc/nada/blob/415eb848461126d9576febfbf8bd11ddcdc83b44/VERIFIED.md) and [NOTICE](NOTICE) for protocol references and artwork credits. The MIT license covers the app code. The bundled CMF product renders belong to their respective rights holders.
 

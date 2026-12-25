@@ -11,11 +11,12 @@ ColumnLayout {
         "unpaired": qsTr("Pair your buds"), "scanning": qsTr("Searching for buds…"),
         "paired": qsTr("Connect your buds"), "found": qsTr("Buds found"),
         "pairing": qsTr("Pairing…"), "connecting": qsTr("Connecting…"),
-        "linking": qsTr("Reading your buds…"), "failed": qsTr("No response")
+        "linking": qsTr("Connecting controls…"), "failed": qsTr("Controls unavailable")
     })
     readonly property var buttons: ({
         "unpaired": qsTr("Search for buds"), "scanning": qsTr("Stop search"),
-        "off": qsTr("Turn on Bluetooth"), "found": qsTr("Pair and connect"), "paired": qsTr("Connect")
+        "off": qsTr("Turn on Bluetooth"), "found": qsTr("Pair and connect"), "paired": qsTr("Connect"),
+        "failed": qsTr("Retry controls")
     })
     readonly property bool waiting: ["checking","pairing","connecting","linking"].includes(stateKey)
     spacing: 0
@@ -36,6 +37,7 @@ ColumnLayout {
         }
     }
     Ink {
+        objectName: "connectionHeading"
         size: 33
         strong: true
         font.letterSpacing: -0.9
@@ -80,7 +82,8 @@ ColumnLayout {
         wrapMode: Text.Wrap
         elide: Text.ElideNone
         color: Skin.faint
-        text: pane.stateKey === "failed" ? qsTr("Open the case and close any other earbud control app, then try again.")
+        text: pane.stateKey === "failed" ? qsTr("Your buds are connected over Bluetooth. Close Nothing X on your phone or any other app controlling the buds, then retry.")
+            : pane.stateKey === "linking" ? qsTr("Waiting for the buds to share their settings.")
             : pane.stateKey === "off" ? qsTr("Turn on Bluetooth to connect your CMF Buds Pro 2.")
             : pane.stateKey === "missing" ? qsTr("Connect a Bluetooth adapter and try again.")
             : pane.stateKey === "unavailable" ? qsTr("Check that the Bluetooth service is running.")

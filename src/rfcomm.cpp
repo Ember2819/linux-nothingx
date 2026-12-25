@@ -18,7 +18,7 @@ void Rfcomm::open(const QString &address) {
     close();
     sockaddr_rc destination{};
     destination.rc_family = AF_BLUETOOTH;
-    destination.rc_channel = 15; // Nothing's control service on the B172.
+    destination.rc_channel = 15; // Fallback for B172 when BlueZ profile lookup fails.
     if (str2ba(address.toLatin1().constData(), &destination.rc_bdaddr) != 0)
         return fail(EINVAL);
     fd = ::socket(AF_BLUETOOTH, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, BTPROTO_RFCOMM);

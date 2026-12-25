@@ -37,12 +37,27 @@ Bluez::~Bluez() {
 
 void Bluez::start() {
     auto *watcher = new QDBusServiceWatcher(service, bus, QDBusServiceWatcher::WatchForOwnerChange, this);
-    connect(watcher, &QDBusServiceWatcher::serviceOwnerChanged, this, &Bluez::schedule);
+    connect(watcher, &QDBusServiceWatcher::serviceOwnerChanged, this,
+            [this](const QString &, const QString &, const QString &next) {
+                owner = next;
+                schedule();
+            });
     bus.connect(service, "/", manager, "InterfacesAdded", this, SLOT(schedule()));
     bus.connect(service, "/", manager, "InterfacesRemoved", this, SLOT(schedule()));
     bus.connect(service, {}, propertiesInterface, "PropertiesChanged", this,
                 SLOT(properties(QString, QVariantMap, QStringList)));
-    refresh();
+    // Only accept profile callbacks from the unique owner of org.bluez.
+    auto lookup = QDBusMessage::createMethodCall("org.freedesktop.DBus", "/org/freedesktop/DBus",
+                                                 "org.freedesktop.DBus", "GetNameOwner");
+    lookup << service;
+    auto *call = new QDBusPendingCallWatcher(bus.asyncCall(lookup, 3000), this);
+    connect(call, &QDBusPendingCallWatcher::finished, this, [this, call] {
+        QDBusPendingReply<QString> reply = *call;
+        call->deleteLater();
+        if (!reply.isError() && owner.isEmpty())
+            owner = reply.value();
+        refresh();
+    });
 }
 
 bool Bluez::matches(const QVariantMap &device) {
@@ -75,11 +90,13 @@ void Bluez::refresh() {
     querying = true;
     auto *call =
         new QDBusPendingCallWatcher(bus.asyncCall(methodCall("/", manager, "GetManagedObjects"), 4000), this);
-    connect(call, &QDBusPendingCallWatcher::finished, this, [this, call] {
+    connect(call, &QDBusPendingCallWatcher::finished, this, [this, call, requestedOwner = owner] {
         QDBusPendingReply<Objects> reply = *call;
         call->deleteLater();
         querying = false;
-        if (reply.isError()) {
+        if (requestedOwner != owner) {
+            again = true;
+        } else if (reply.isError()) {
             state = "unavailable";
             address.clear();
             error = reply.error().message();
@@ -109,6 +126,7 @@ void Bluez::update(const Objects &objects) {
     }
     QString next = adapter.isEmpty() ? "missing" : !powered ? "off" : scan.isActive() ? "scanning" : "unpaired";
     QString path, mac;
+    servicesResolved = false;
     int best = 0;
     for (auto it = objects.begin(); powered && it != objects.end(); ++it) {
         const auto d = it->value(deviceInterface);
@@ -124,6 +142,7 @@ void Bluez::update(const Objects &objects) {
         best = rank;
         path = it.key().path();
         mac = d["Address"].toString();
+        servicesResolved = connected && d.value("ServicesResolved", true).toBool();
         next = connected ? "online" : paired ? "paired" : "found";
     }
     if (next != "scanning")
