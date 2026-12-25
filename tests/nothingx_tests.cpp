@@ -14,7 +14,7 @@
 #include <QtTest>
 
 #include "backend.h"
-#include "greenfinish.h"
+#include "finishprovider.h"
 #include "theme.h"
 #include "translator.h"
 
@@ -370,7 +370,7 @@ private slots:
         Backend backend;
 
         QQmlApplicationEngine engine;
-        engine.addImageProvider("green", new GreenFinish);
+        engine.addImageProvider("finish", new FinishProvider);
         QStringList warnings;
         connect(&engine, &QQmlEngine::warnings, this, [&](const QList<QQmlError> &errors) {
             for (const auto &error : errors)
@@ -415,10 +415,13 @@ private slots:
         auto *finish = item(window->contentItem(), "finishName");
         QVERIFY(finish);
         QCOMPARE(finish->property("text").toString(), "GREEN");
-        const auto isGreen = [window](QQuickItem *part) {
+        const auto centerColor = [window](QQuickItem *part) {
             const QImage frame = window->grabWindow();
             const auto center = part->mapToScene(part->boundingRect().center());
-            const auto color = frame.pixelColor((center * frame.devicePixelRatio()).toPoint());
+            return frame.pixelColor((center * frame.devicePixelRatio()).toPoint());
+        };
+        const auto isGreen = [&](QQuickItem *part) {
+            const auto color = centerColor(part);
             return color.green() > color.red() + 35 && color.green() > color.blue();
         };
         for (const auto &name : {"earbud0", "earbud1", "caseArtwork"}) {
@@ -432,7 +435,26 @@ private slots:
                 capture("green");
         }
         capture("greenCase");
-        click("toggleCase");
+        click("color5");
+        QCOMPARE(finish->property("text").toString(), "BLACK");
+        const auto isBlack = [&](QQuickItem *part) {
+            const auto color = centerColor(part);
+            return color.saturation() == 0 && color.lightness() < 50;
+        };
+        for (const auto &name : {"caseArtwork", "earbud0", "earbud1"}) {
+            auto *part = item(window->contentItem(), name);
+            QVERIFY(part);
+            QTRY_COMPARE(part->property("opacity").toReal(), 1.0);
+            QTRY_VERIFY(isBlack(part));
+            if (part->objectName() == "caseArtwork") {
+                capture("blackCase");
+                click("toggleCase");
+            }
+        }
+        capture("black");
+        click("color1");
+        QCOMPARE(finish->property("text").toString(), "DARK GREY");
+        QTRY_VERIFY(centerColor(item(window->contentItem(), "earbud0")).lightness() > 70);
         click("color0");
         QCOMPARE(finish->property("text").toString(), "ORANGE");
 

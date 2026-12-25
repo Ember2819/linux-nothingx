@@ -17,7 +17,8 @@ Rectangle {
         { name: qsTr("Dark grey"), color: "#46474b", base: "qrc:/buds/black_" },
         { name: qsTr("Light grey"), color: "#dedfe2", base: "qrc:/buds/white_" },
         { name: qsTr("Blue"), color: "#455978", base: "qrc:/buds/blue_" },
-        { name: qsTr("Green"), color: "#289773", base: "image://green/" }
+        { name: qsTr("Green"), color: "#289773", base: "image://finish/green/" },
+        { name: qsTr("Black"), color: "#090909", base: "image://finish/black/", outline: 0.40, glow: 0.18 }
     ]
     readonly property var finish: finishes[paint.finish] ?? finishes[0]
     color: Skin.stage
@@ -58,7 +59,7 @@ Rectangle {
         }
         Item { implicitHeight: 10 }
         RowLayout {
-            spacing: 5
+            spacing: stage.width < 360 ? 3 : 5
             Repeater {
                 model: stage.finishes
                 delegate: AbstractButton {
@@ -87,7 +88,7 @@ Rectangle {
                             height: width
                             radius: width / 2
                             color: swatch.modelData.color
-                            border.color: Qt.alpha(Skin.text, 0.17)
+                            border.color: Qt.alpha(Skin.text, swatch.modelData.outline ?? 0.17)
                         }
                     }
                 }
@@ -118,13 +119,15 @@ Rectangle {
                 height: parent.height
                 anchors.centerIn: parent
                 property color ink: Skin.text
+                readonly property real glow: theme.light ? 0.105 : (stage.finish.glow ?? 0.105)
                 onInkChanged: requestPaint()
+                onGlowChanged: requestPaint()
                 onPaint: {
                     const ctx = getContext("2d")
                     ctx.reset()
                     const dx = width / 2, dy = height / 2
                     const light = ctx.createRadialGradient(dx, dy, 0, dx, dy, Math.min(dx,dy)*1.13)
-                    light.addColorStop(0, Qt.alpha(ink, 0.105))
+                    light.addColorStop(0, Qt.alpha(ink, glow))
                     light.addColorStop(1, Qt.alpha(ink, 0))
                     ctx.fillStyle = light
                     ctx.fillRect(0,0,width,height)
