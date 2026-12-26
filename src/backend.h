@@ -82,6 +82,6 @@ class Backend : public QObject {
     std::optional<Pending> pending;
     QList<Edit> history;
     int cursor = 0, retries = 0, ringSide = 0;
-    quint8 sequence = 0;
+    quint8 sequence = 0, fitSequence = 0;
     QTimer timeout, retry, ringTimer, fitTimer, sampleFit;
 };

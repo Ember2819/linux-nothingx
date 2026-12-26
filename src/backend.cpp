@@ -220,6 +220,14 @@ void Backend::receive(const Packet &packet) {
         }
         update(result);
         emit changed();
+    } else if (packet.command == (Fit & 0x7fff)) {
+        // The buds acknowledge with status 2 when they will not run the test.
+        // No result follows, so report it now instead of waiting for the timer.
+        if (fitting() && packet.sequence == fitSequence && packet.data == QByteArray(1, char(2))) {
+            fitTimer.stop();
+            message = tr("The buds refused to start the fit test. Reseat both earbuds and try again.");
+            emit changed();
+        }
     } else if (sent && packet.command == (sent->command & 0x7fff) && packet.sequence == sent->sequence) {
         complete(result);
     }
@@ -343,9 +351,11 @@ void Backend::fitTest() {
     data.remove("fitLeft");
     data.remove("fitRight");
     fitTimer.start(18000);
-    if (preview())
+    if (preview()) {
         sampleFit.start(1800);
-    else
-        channel.send(encode({Fit, QByteArray(1, char(1)), nextId()}));
+    } else {
+        fitSequence = nextId();
+        channel.send(encode({Fit, QByteArray(1, char(1)), fitSequence}));
+    }
     emit changed();
 }

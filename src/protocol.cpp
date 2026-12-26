@@ -102,17 +102,20 @@ QList<Packet> Decoder::feed(const QByteArray &chunk) {
             break;
         const auto *p = reinterpret_cast<const quint8 *>(buffer.constData());
         const int size = qFromLittleEndian<quint16>(p + 5);
-        if (p[2] != 1 || (p[1] != 0x60 && p[1] != 0) || size > 4096) {
+        // Bit 5 of the first flag byte marks a trailing checksum. Replies use
+        // 60 01. Pushed events use 20 00, or 00 01 without a checksum.
+        const bool checked = (p[1] == 0x60 || p[1] == 0x20) && p[2] <= 1;
+        if ((!checked && (p[1] != 0 || p[2] != 1)) || size > 4096) {
             buffer.remove(0, 1);
             continue;
         }
-        const int length = 8 + size + (p[1] ? 2 : 0);
+        const int length = 8 + size + (checked ? 2 : 0);
         if (buffer.size() < length)
             break;
         const QByteArray data = buffer.mid(8, size);
-        if (p[1]) {
+        if (checked) {
             // Replies normally cover only the payload. Some firmware also
-            // includes the header. Unchecked events have flags 00 01.
+            // includes the header.
             const quint16 crc = qFromLittleEndian<quint16>(p + 8 + size);
             if (crc != checksum(data) && crc != checksum(QByteArrayView(buffer).first(8 + size))) {
                 buffer.remove(0, 1);
