@@ -125,6 +125,7 @@
   "Testing…": "جارٍ الاختبار…",
   "The buds did not answer the battery request.": "لم تستجب السماعتان لطلب قراءة البطارية.",
   "The buds did not confirm that change. Refresh and try again.": "لم تؤكد السماعتان التغيير. حدّث البيانات وأعد المحاولة.",
+  "The buds refused to start the fit test. Reseat both earbuds and try again.": "رفضت السماعتان بدء اختبار الملاءمة. أعد تثبيت السماعتين في أذنيك وحاول مجددًا.",
   "The control service closed the connection.": "أغلقت خدمة التحكم الاتصال.",
   "The control service timed out.": "انتهت مهلة خدمة التحكم.",
   "Tools": "الأدوات",
