@@ -125,6 +125,7 @@
   "Testing…": "Testing…",
   "The buds did not answer the battery request.": "The buds did not answer the battery request.",
   "The buds did not confirm that change. Refresh and try again.": "The buds did not confirm that change. Refresh and try again.",
+  "The buds refused to start the fit test. Reseat both earbuds and try again.": "The buds refused to start the fit test. Reseat both earbuds and try again.",
   "The control service closed the connection.": "The control service closed the connection.",
   "The control service timed out.": "The control service timed out.",
   "Tools": "Tools",

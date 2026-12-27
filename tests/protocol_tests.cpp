@@ -10,6 +10,16 @@ QByteArray hex(const char *s) {
     return QByteArray::fromHex(s);
 }
 
+quint16 crc16(const QByteArray &data) {
+    quint16 crc = 0xffff;
+    for (quint8 byte : data) {
+        crc ^= byte;
+        for (int i = 0; i < 8; ++i)
+            crc = (crc >> 1) ^ ((crc & 1) ? 0xa001 : 0);
+    }
+    return crc;
+}
+
 // A simulated RFCOMM peer. Exercise the real non-blocking I/O and state
 // machine without touching a Bluetooth adapter or any paired device.
 struct Peer {
@@ -112,6 +122,25 @@ class ProtocolTests : public QObject {
         results = decoder.feed(hex("550001227ca40100") + QByteArray(420, 0));
         QCOMPARE(results.size(), 1);
         QCOMPARE(results.first().data.size(), 420);
+    }
+
+    void checkedEvents() {
+        // B172 firmware 1.0.1.59 pushes events with flags 20 00 and a checksum.
+        for (bool payloadOnly : {true, false}) {
+            QByteArray event = hex("5520000de00200040001");
+            const quint16 crc = crc16(payloadOnly ? event.mid(8) : event);
+            event += char(crc & 0xff);
+            event += char(crc >> 8);
+            Decoder decoder;
+            QVERIFY(decoder.feed(event.first(11)).isEmpty());
+            const auto results = decoder.feed(event.mid(11) + hex("55000103e0030000010700"));
+            QCOMPARE(results.size(), 2);
+            QCOMPARE(results[0].command, FitEvent);
+            QCOMPARE(results[0].data, hex("0001"));
+            QCOMPARE(results[1].command, NoiseEvent);
+            event[11] = char(event[11] ^ 1);
+            QVERIFY(Decoder().feed(event).isEmpty());
+        }
     }
 
     void customEqualizer() {
@@ -241,6 +270,22 @@ class ProtocolTests : public QObject {
         peer.send(FitEvent, 0, hex("0001"));
         QVERIFY(!b.fitting());
         QCOMPARE(b.values()["fitRight"].toInt(), 1);
+        b.fitTest();
+        auto fit = peer.readRequest();
+        peer.send(0x7014, fit.sequence - 1, hex("02"));
+        QVERIFY(b.fitting());
+        peer.send(0x7014, fit.sequence, {});
+        QVERIFY(b.fitting());
+        peer.send(0x7014, fit.sequence, hex("02"));
+        QVERIFY(!b.fitting());
+        QVERIFY(!b.error().isEmpty());
+        QVERIFY(!b.values().contains("fitRight"));
+        b.fitTest();
+        QVERIFY(b.fitting());
+        QVERIFY(b.error().isEmpty());
+        QCOMPARE(peer.readRequest().command, Fit);
+        peer.send(FitEvent, 0, hex("0000"));
+        QCOMPARE(b.values()["fitRight"].toInt(), 0);
         b.togglePreview();
         QVERIFY(!b.preview());
         Backend preview;
